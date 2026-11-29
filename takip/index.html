@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Çekici Canlı Takip | Ömerva Kurtarıcı</title>
+<meta name="theme-color" content="#1A2138">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#1A2138;color:#fff;display:flex;flex-direction:column;height:100dvh}
+header{padding:12px 16px;display:flex;align-items:center;gap:10px}header img{width:36px;height:36px;border-radius:8px}
+header b{font-size:16px}header small{display:block;opacity:.7;font-size:12px}
+#map{flex:1;background:#2a3350}
+#bar{padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:#fff;color:#1A2138;display:flex;gap:12px;align-items:center;justify-content:space-between}
+#st{font-size:15px;font-weight:600}#st small{display:block;font-weight:400;color:#666;font-size:12px;margin-top:2px}
+a.call{background:#e11d2e;color:#fff;text-decoration:none;padding:12px 18px;border-radius:12px;font-weight:700;white-space:nowrap}
+.truck{font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+</style></head><body>
+<header><img src="../logo.jpg" alt=""><div><b>Çekiciniz yolda</b><small>Ömerva Kurtarıcı · Canlı takip</small></div></header>
+<div id="map"></div>
+<div id="bar"><div id="st">Konum bekleniyor…<small>Sayfayı açık tutun, harita kendiliğinden güncellenir.</small></div>
+<a class="call" id="call" href="#">📞 Ara</a></div>
+<script src="../takip-config.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+var id=(new URLSearchParams(location.search).get("id")||"").replace(/[^A-Za-z0-9_-]/g,"");
+document.getElementById("call").href="tel:"+window.TAKIP_TEL;
+var st=document.getElementById("st");
+function say(a,b){st.innerHTML=a+(b?"<small>"+b+"</small>":"");}
+var map=L.map("map",{zoomControl:false}).setView([40.77,30.40],10);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+var icon=L.divIcon({className:"",html:'<div class="truck">🚛</div>',iconSize:[30,30],iconAnchor:[15,15]});
+var mk=null,first=true;
+if(!window.TAKIP_DB||!id){say("Geçersiz takip bağlantısı","Lütfen size gönderilen linki kullanın veya bizi arayın.");return;}
+function tick(){
+ fetch(window.TAKIP_DB+"/live/"+id+".json",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+  if(!d||!d.lat){say("Çekici henüz yola çıkmadı","Konum paylaşımı başladığında burada görünecek.");return;}
+  var age=(Date.now()-d.t)/1000;
+  if(d.done){say("Hizmet tamamlandı","Bizi tercih ettiğiniz için teşekkürler.");return;}
+  var ll=[d.lat,d.lng];
+  if(!mk){mk=L.marker(ll,{icon:icon}).addTo(map);}else{mk.setLatLng(ll);}
+  if(first){map.setView(ll,14);first=false;}else{map.panTo(ll);}
+  if(age>120){say("Konum güncellenemiyor","Son konum "+Math.round(age/60)+" dk önce alındı. Gerekirse bizi arayın.");}
+  else{say("Çekiciniz yolda 🚛","Konum "+Math.max(1,Math.round(age))+" sn önce güncellendi.");}
+ }).catch(function(){say("Bağlantı sorunu","Yeniden deneniyor…");});
+}
+tick();setInterval(tick,4000);
+})();
+</script></body></html>

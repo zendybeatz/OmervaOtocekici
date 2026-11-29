@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Şoför Paneli | Ömerva</title>
+<meta name="theme-color" content="#1A2138">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#1A2138;color:#fff;min-height:100dvh;padding:20px}
+h1{font-size:20px;margin:0 0 4px}p{opacity:.8;font-size:14px}
+input,button{width:100%;font-size:18px;padding:16px;border-radius:14px;border:0;margin-top:12px}
+button{font-weight:700;color:#fff;background:#e11d2e}button.g{background:#16a34a}button.s{background:#475569}
+input{background:#fff;color:#111;text-align:center;letter-spacing:4px}
+.box{background:#27304d;border-radius:14px;padding:14px;margin-top:14px;font-size:14px;word-break:break-all}
+#app{display:none}
+</style></head><body>
+<h1>🚛 Şoför Paneli</h1><p>Ömerva Kurtarıcı · canlı konum paylaşımı</p>
+<div id="login"><input id="pin" type="password" inputmode="numeric" placeholder="PIN"><button id="go">Giriş</button></div>
+<div id="app">
+ <button class="g" id="start">▶ Yola çıktım (konum paylaşımını başlat)</button>
+ <div class="box" id="info" style="display:none"></div>
+ <button id="wa" style="display:none">💬 Takip linkini müşteriye WhatsApp'tan gönder</button>
+ <button class="s" id="stop" style="display:none">■ Teslim ettim (paylaşımı bitir)</button>
+ <p id="msg"></p>
+ <p>⚠ Paylaşım sırasında bu sayfa açık ve ekran uyanık kalmalı. Telefonu kilitlemeyin.</p>
+</div>
+<script src="../takip-config.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i);};
+$("go").onclick=function(){if($("pin").value===window.SOFOR_PIN){$("login").style.display="none";$("app").style.display="block";sessionStorage.ok=1;}else{$("pin").value="";$("pin").placeholder="Yanlış PIN";}};
+try{if(sessionStorage.ok){$("login").style.display="none";$("app").style.display="block";}}catch(e){}
+var id=null,wid=null,last=0,wl=null;
+function url(){return window.TAKIP_DB+"/live/"+id+".json";}
+function send(body){return fetch(url(),{method:"PUT",body:JSON.stringify(body)});}
+$("start").onclick=function(){
+ if(!window.TAKIP_DB){$("msg").textContent="Veritabanı adresi henüz ayarlanmadı.";return;}
+ if(!navigator.geolocation){$("msg").textContent="Bu cihaz konumu desteklemiyor.";return;}
+ id=Math.random().toString(36).slice(2,8);
+ var link=location.origin+"/takip/?id="+id;
+ $("info").style.display="block";$("info").textContent="Takip linki: "+link;
+ $("wa").style.display="block";$("stop").style.display="block";$("start").style.display="none";
+ $("wa").onclick=function(){location.href="https://wa.me/?text="+encodeURIComponent("Merhaba, çekicimiz yola çıktı. Canlı konumunu buradan takip edebilirsiniz: "+link);};
+ try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){wl=l;});}catch(e){}
+ wid=navigator.geolocation.watchPosition(function(p){
+  var n=Date.now();if(n-last<4000)return;last=n;
+  send({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),t:n}).then(function(){$("msg").textContent="Konum paylaşılıyor ✓ "+new Date().toLocaleTimeString("tr-TR");}).catch(function(){$("msg").textContent="Gönderilemedi, internet kontrol edin.";});
+ },function(e){$("msg").textContent="Konum izni verilmedi veya alınamadı.";},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+};
+$("stop").onclick=function(){
+ if(wid!==null)navigator.geolocation.clearWatch(wid);
+ try{if(wl)wl.release();}catch(e){}
+ send({done:true,t:Date.now()}).then(function(){setTimeout(function(){fetch(url(),{method:"DELETE"});},600000);});
+ $("msg").textContent="Paylaşım bitti.";$("stop").style.display="none";$("start").style.display="block";$("wa").style.display="none";$("info").style.display="none";
+};
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&id&&wid!==null){try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){wl=l;});}catch(e){}}});
+})();
+</script></body></html>
